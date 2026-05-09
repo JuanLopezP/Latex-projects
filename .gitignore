@@ -1,0 +1,128 @@
+# LaTeX auxiliary files
+*.aux
+*.lof
+*.log
+*.lot
+*.fls
+*.out
+*.toc
+*.fmt
+*.fot
+*.cb
+*.cb2
+.*.lb
+
+# LaTeX intermediate files
+*.dvi
+*.xdv
+*-converted-to.*
+*.ps
+*.eps
+
+# LaTeX build and cache
+*.fdb_latexmk
+*.synctex
+*.synctex.gz
+*.synctex.gz(busy)
+*.pdfsync
+
+# BibTeX
+*.bbl
+*.bcf
+*.blg
+*-blx.aux
+*-blx.bib
+*.run.xml
+
+# Glossaries
+*.acn
+*.acr
+*.alg
+*.glg
+*.glo
+*.gls
+*.glsdefs
+*.lzo
+*.lzs
+*.slg
+*.slo
+*.sls
+
+# Indexes
+*.idx
+*.ilg
+*.ind
+*.ist
+
+# Nomenclature
+*.nlg
+*.nlo
+*.nls
+
+# Hyperref
+*.brf
+
+# Other LaTeX tools
+*.maf
+*.mlf
+*.mlt
+*.mtc
+*.mtc0
+*.nav
+*.snm
+*.vrb
+*.pyg
+*.lol
+
+# makeindex
+*.ind
+*.idx
+*.ilg
+
+# Beamer
+*.nav
+*.pre
+*.snm
+*.vrb
+
+# Gnuplottex
+*-gnuplottex-*
+
+# Minted
+_minted*
+*.pyg
+
+# pax
+*.pax
+
+# pdfx
+*.pdfa
+
+# sagetex
+*.sagetex.sage
+*.sagetex.py
+*.sagetex.scmd
+
+# pythontex
+*.pytxcode
+pythontex-files-*/
+
+# todonotes
+*.tdo
+
+# xindy
+*.xdy
+
+# TikZ externalize
+*-figure*.pdf
+*-figure*.dpth
+
+# Latexmk
+*.fdb_latexmk
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

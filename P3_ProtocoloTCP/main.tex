@@ -1,0 +1,207 @@
+\documentclass[12pt,a4paper]{article}
+
+% -------------------------------------------------------------------
+% PAQUETES
+% -------------------------------------------------------------------
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{geometry}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+
+
+\hypersetup{colorlinks=true, linkcolor=black, urlcolor=cyan}
+
+\usetikzlibrary{positioning, arrows.meta}
+
+\geometry{left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+
+% Estilo títulos
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\bfseries}{\thesubsection}{0.5em}{}
+
+\begin{document}
+
+% ----------------- PORTADA -----------------
+\begin{titlepage}
+    \centering
+
+    % Logo UMA (si no tienes la imagen aún, comenta el figure con %)
+    \vspace*{1cm}
+     \begin{center}
+         \includegraphics[width=0.4\linewidth]{Imagenes/Logo_UMA.jpg}
+    \end{center}
+
+    \vspace{-1cm}
+
+    {\large\bfseries UNIVERSIDAD DE MÁLAGA\\
+    \normalsize Escuela Técnica Superior de Ingeniería Industrial}
+
+    \vspace{1.5cm}
+
+    % Líneas horizontales dobles
+    \rule{\textwidth}{0.4pt}\\[3mm]
+    {\Large\bfseries Práctica 3: Práctica de Wireshark con protocolo TCP}\\[1mm]
+    \rule{\textwidth}{0.4pt}
+
+    \vspace{1.5cm}
+
+    {\large Grado en Ingeniería Electrónica, Robótica y Mecatrónica}
+
+    \vspace{1.5cm}
+
+    {\centering
+    \textbf{Autor:}\\[6pt]
+
+    \begin{tabular}{c}
+    Juan López Puebla \\ 
+    DNI: 06299743C \\
+    \end{tabular}
+
+    \vspace{1.5cm}
+
+    \par}
+
+    \textbf{Asignatura:} Arquitectura de Redes\\
+    \textbf{Departamento:} Arquitectura de Computadores\\
+    \textbf{Profesor:} Nicolás Guil Mata\\
+
+    \vspace{2cm}
+    \vfill
+\end{titlepage}
+
+% -------------- ÍNDICE ----------------
+\tableofcontents
+\newpage
+
+% -------------- CUERPO DEL INFORME -------------
+\section{Introducción}
+
+En esta práctica se analiza el tráfico intercambiado entre un cliente (\texttt{150.214.109.119}) y un servidor remoto (\texttt{128.119.245.12}) utilizando el protocolo TCP. Para ello, se estudia una traza capturada con Wireshark correspondiente a la transferencia del libro \textit{Alicia en el País de las Maravillas}.
+
+Habitualmente, en una comunicación HTTP el cliente descarga información desde el servidor. Sin embargo, en esta práctica se realiza el proceso contrario: el cliente sube el fichero al servidor mediante el comando HTTP POST. De esta forma, resulta más sencillo analizar el comportamiento de TCP.
+
+A lo largo de la práctica se estudiará cómo TCP establece la conexión mediante el \textit{three-way handshake}, cómo se numeran y transmiten los segmentos, cómo funcionan las confirmaciones ACK, el cálculo del RTT, así como los mecanismos de control de flujo y control de congestión implementados por TCP.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{Imagenes/FlujoClienteServidor.png}
+    \caption{Flujo de comunicación entre cliente y servidor}
+    \label{fig:filtrado_captura}
+\end{figure}
+\section{Aspectos básicos de TCP}
+
+\subsection*{a) Dirección IP y puerto del cliente y del servidor}
+
+La máquina cliente utilizada en la transferencia tiene dirección IP 
+\texttt{150.214.109.119} y utiliza el puerto TCP \texttt{1258}.
+
+El servidor remoto tiene dirección IP \texttt{128.119.245.12} y utiliza el puerto TCP \texttt{80}, correspondiente al protocolo HTTP.
+
+
+
+\subsection*{b) Segmento SYN que inicia la conexión TCP}
+
+El segmento TCP que inicia la conexión es el primer segmento enviado desde el cliente hacia el servidor. En Wireshark aparece identificado mediante la etiqueta:
+
+\[
+\texttt{[SYN]}
+\]
+
+Con los números de secuencia relativos activados, el número de secuencia de este segmento es:
+
+\[
+Seq = 0
+\]
+Realmente el número de secuencia no es 0. Este número ha sido asignado por el programa para simplificar el entendimiento de todo el proceso al analizar toda la trama. Para obtener el número real se cambia en Edición - Preferencias - Protocolos - TCP - Relative sequence numbers y se entonces obtiene número real de secuencia sin modificar que es: 
+\[
+Seq = XXXX
+\]
+
+Este segmento se identifica como un segmento SYN porque en el campo \texttt{Flags} de la cabecera TCP tiene activado el bit \texttt{SYN}.
+
+El objetivo de este segmento es solicitar el establecimiento de una conexión TCP con el servidor.
+
+\subsection*{c) Segmento SYNACK enviado por el servidor}
+
+El servidor responde a la petición de conexión mediante un segmento TCP identificado en Wireshark como:
+
+\[
+\texttt{[SYN, ACK]}
+\]
+
+Con números relativos activados, el número de secuencia del servidor es:
+
+\[
+Seq = 0
+\]
+
+y el valor del campo ACK es:
+
+\[
+ACK = 1
+\]
+
+El valor del ACK se calcula como el número de secuencia recibido en el segmento SYN más una unidad:
+
+\[
+ACK = Seq_{cliente} + 1
+\]
+
+Esto ocurre porque el flag SYN consume un número de secuencia dentro del flujo TCP.
+
+Este segmento se identifica como SYNACK porque en la cabecera TCP están activados simultáneamente los flags \texttt{SYN} y \texttt{ACK}. Con ello, el servidor confirma la recepción de la solicitud de conexión y propone además su propio número inicial de secuencia.
+
+\subsection*{b) Segmento SYN inicial}
+Respuesta directa + explicación mínima del flag SYN.
+
+\subsection*{c) Segmento SYNACK}
+Respuesta directa + por qué ACK = Seq(SYN)+1.
+
+\subsection*{d) Segmento con HTTP POST}
+Respuesta directa + indicar que es el primer segmento con datos de aplicación.
+
+\subsection*{e) Segmentos enviados por el servidor}
+Respuesta directa + reflexión: el servidor casi solo envía ACKs, por eso su número de secuencia apenas cambia.
+
+\subsection*{f) Números de secuencia de los seis primeros segmentos}
+Tabla.
+
+\subsection*{g) RTT y EstimatedRTT}
+Tabla + fórmula + comentario breve.
+
+\subsection*{h) Longitud de los seis segmentos}
+Tabla.
+
+\subsection*{i) Ventana de recepción}
+Respuesta + si hay o no estrangulamiento por buffer.
+
+\subsection*{j) Retransmisiones}
+Respuesta + criterio usado: mismo número de secuencia repetido / Wireshark / gráfica Stevens.
+
+\subsection*{k) ACKs acumulativos}
+Respuesta + ejemplos concretos de ACKs que confirman uno o varios segmentos.
+
+\subsection*{l) Productividad}
+Cálculo + definición clara del intervalo usado.
+
+\section{Mecanismo de contención de TCP}
+
+\subsection*{a) Identificación de slow start y congestión}
+Respuesta directa usando la gráfica Time-Sequence Stevens.
+
+
+\end{document}
