@@ -90,11 +90,17 @@
 % -------------- CUERPO DEL INFORME -------------
 \section{Introducción}
 
-En esta práctica se analiza el tráfico intercambiado entre un cliente (\texttt{150.214.109.119}) y un servidor remoto (\texttt{128.119.245.12}) utilizando el protocolo TCP. Para ello, se estudia una traza capturada con Wireshark correspondiente a la transferencia del libro \textit{Alicia en el País de las Maravillas}.
+En esta práctica se analiza el tráfico intercambiado entre un cliente 
+(\texttt{150.214.109.119}) y un servidor remoto (\texttt{128.119.245.12})
+ utilizando el protocolo TCP. Para ello, se estudia una traza capturada con 
+ Wireshark correspondiente a la transferencia del libro \textit{Alicia en
+  el País de las Maravillas}.
 
-Habitualmente, en una comunicación HTTP el cliente descarga información desde el servidor. Sin embargo, en esta práctica se realiza el proceso contrario: el cliente sube el fichero al servidor mediante el comando HTTP POST. De esta forma, resulta más sencillo analizar el comportamiento de TCP.
-
-A lo largo de la práctica se estudiará cómo TCP establece la conexión mediante el \textit{three-way handshake}, cómo se numeran y transmiten los segmentos, cómo funcionan las confirmaciones ACK, el cálculo del RTT, así como los mecanismos de control de flujo y control de congestión implementados por TCP.
+Habitualmente, en una comunicación HTTP el cliente descarga información 
+desde el servidor. Sin embargo, en esta práctica se realiza el proceso 
+contrario: el cliente sube el fichero al servidor mediante el comando 
+HTTP POST. De esta forma, resulta más sencillo analizar el comportamiento 
+de TCP.
 
 \begin{figure}[H]
     \centering
@@ -102,6 +108,22 @@ A lo largo de la práctica se estudiará cómo TCP establece la conexión median
     \caption{Flujo de comunicación entre cliente y servidor}
     \label{fig:filtrado_captura}
 \end{figure}
+
+A lo largo de la práctica se estudiará cómo TCP establece la conexión 
+mediante el \textit{three-way handshake}, cómo se numeran y transmiten 
+los segmentos, cómo funcionan las confirmaciones ACK, el cálculo del RTT, 
+así como los mecanismos de control de flujo y control de congestión 
+implementados por TCP.
+
+Al final de la práctica se nos plantea probar en nuestros ordenadores a realizar la petición y observar las diferencias con la traza dada. 
+Esto se pide por que la situación en la que se encuentre la red en ese momento afectan al comportamiento de TCP, las confirmaciones ACK y el 
+RTT.
+
+Se observa que si aplicamos el filtro HTTP solo aparecen dos tramas. 
+Esto se debe a que Wireshark únicamente identifica como HTTP las 
+tramas que contienen comandos HTTP reconocibles, 
+como el POST inicial y la respuesta HTTP/1.1 200 OK final.
+
 \section{Aspectos básicos de TCP}
 
 \subsection*{a) Dirección IP y puerto del cliente y del servidor}
@@ -109,38 +131,54 @@ A lo largo de la práctica se estudiará cómo TCP establece la conexión median
 La máquina cliente utilizada en la transferencia tiene dirección IP 
 \texttt{150.214.109.119} y utiliza el puerto TCP \texttt{1258}.
 
-El servidor remoto tiene dirección IP \texttt{128.119.245.12} y utiliza el puerto TCP \texttt{80}, correspondiente al protocolo HTTP.
-
+El servidor remoto tiene dirección IP \texttt{128.119.245.12} y utiliza el 
+puerto TCP \texttt{80}, correspondiente al protocolo HTTP.
 
 
 \subsection*{b) Segmento SYN que inicia la conexión TCP}
 
-El segmento TCP que inicia la conexión es el primer segmento enviado desde el cliente hacia el servidor. En Wireshark aparece identificado mediante la etiqueta:
+El segmento TCP que inicia la conexión es el primer segmento enviado desde 
+el cliente hacia el servidor. En Wireshark aparece identificado mediante la
+ etiqueta:
 
 \[
 \texttt{[SYN]}
 \]
 
-Con los números de secuencia relativos activados, el número de secuencia de este segmento es:
+Con los números de secuencia relativos activados, el número de secuencia de 
+este segmento es:
 
 \[
 Seq = 0
 \]
-Realmente el número de secuencia no es 0. Este número ha sido asignado por el programa para simplificar el entendimiento de todo el proceso al analizar toda la trama. Para obtener el número real se cambia en Edición - Preferencias - Protocolos - TCP - Relative sequence numbers y se entonces obtiene número real de secuencia sin modificar que es: 
+Realmente el número de secuencia no es 0. Este número ha sido asignado por 
+el programa para simplificar el entendimiento de todo el proceso al analizar toda la trama. 
+Para obtener el número real se cambia en Edición - Preferencias - Protocolos - TCP - 
+Relative sequence numbers y se entonces obtiene número real de secuencia sin modificar que es: 
 \[
-Seq = XXXX
+Seq = 4108162412
 \]
 
-Este segmento se identifica como un segmento SYN porque en el campo \texttt{Flags} de la cabecera TCP tiene activado el bit \texttt{SYN}.
+Este segmento se identifica como un segmento SYN porque en el campo 
+\texttt{Flags} de la cabecera TCP tiene activado el bit \texttt{SYN}.
 
-El objetivo de este segmento es solicitar el establecimiento de una conexión TCP con el servidor.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{Imagenes/apartadoBflagsActivos.png}
+    \caption{Flags activos en el segmento SYN}
+    \label{fig:apartadoBflagsActivos}
+\end{figure}
+
+El objetivo de este segmento es solicitar el establecimiento de una 
+conexión TCP con el servidor.
 
 \subsection*{c) Segmento SYNACK enviado por el servidor}
 
-El servidor responde a la petición de conexión mediante un segmento TCP identificado en Wireshark como:
+El servidor responde a la petición de conexión mediante un segmento TCP 
+identificado en Wireshark como:
 
 \[
-\texttt{[SYN, ACK]}
+\texttt{[SYN, ACK]} 
 \]
 
 Con números relativos activados, el número de secuencia del servidor es:
@@ -155,53 +193,199 @@ y el valor del campo ACK es:
 ACK = 1
 \]
 
-El valor del ACK se calcula como el número de secuencia recibido en el segmento SYN más una unidad:
+El valor del ACK se calcula como el número de secuencia recibido en el 
+segmento SYN más una unidad (expuesto en la diapositiva 103 del tema 3):
 
 \[
 ACK = Seq_{cliente} + 1
 \]
 
-Esto ocurre porque el flag SYN consume un número de secuencia dentro del flujo TCP.
+Esto ocurre porque el flag SYN consume un número de secuencia dentro del 
+flujo TCP.
 
-Este segmento se identifica como SYNACK porque en la cabecera TCP están activados simultáneamente los flags \texttt{SYN} y \texttt{ACK}. Con ello, el servidor confirma la recepción de la solicitud de conexión y propone además su propio número inicial de secuencia.
-
-\subsection*{b) Segmento SYN inicial}
-Respuesta directa + explicación mínima del flag SYN.
-
-\subsection*{c) Segmento SYNACK}
-Respuesta directa + por qué ACK = Seq(SYN)+1.
+Este segmento se identifica como SYNACK porque en la cabecera TCP están 
+activados simultáneamente los flags \texttt{SYN} y \texttt{ACK}. Con ello, 
+el servidor confirma la recepción de la solicitud de conexión y propone 
+el siguiente número de secuencia para la siguiente trama que se envíe.
 
 \subsection*{d) Segmento con HTTP POST}
-Respuesta directa + indicar que es el primer segmento con datos de aplicación.
+
+El número de secuencia para el HTTP POST es el \texttt{Seq=1} en la trama número 11 de la traza.
 
 \subsection*{e) Segmentos enviados por el servidor}
-Respuesta directa + reflexión: el servidor casi solo envía ACKs, por eso su número de secuencia apenas cambia.
+
+La mayoría de segmentos enviados por el servidor mantienen el mismo 
+número de secuencia debido a que únicamente transportan ACKs sin datos. 
+Sin embargo, al final de la transferencia el servidor envía el mensaje
+ HTTP 200 OK, lo que provoca un incremento en el número de secuencia.
+
 
 \subsection*{f) Números de secuencia de los seis primeros segmentos}
-Tabla.
+
+En la traza se observa que los segmentos enviados desde el cliente al servidor utilizan segmentos de 
+longitud 1380 bytes. Por tanto, los números de secuencia van aumentando en múltiplos de 1380. 
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Trama} & \textbf{Número de secuencia} & \textbf{Longitud (bytes)} \\
+\hline
+11 & 1 & 1380 \\
+\hline
+12 & 1381 & 1380 \\
+\hline
+15 & 2761 & 1380 \\
+\hline
+16 & 4141 & 1380 \\
+\hline
+17 & 5521 & 1380 \\
+\hline
+18 & 6901 & 1380 \\
+\hline
+\end{tabular}
+\caption{Primeros seis segmentos TCP enviados por el cliente}
+\label{tab:seq_tcp}
+\end{table}
+
+El incremento de los números de secuencia se debe a que TCP numera bytes y no segmentos. 
+Por tanto, cada nuevo segmento comienza en el byte siguiente al último byte transmitido anteriormente.
 
 \subsection*{g) RTT y EstimatedRTT}
-Tabla + fórmula + comentario breve.
+El cálculo del EstimatedRTT se realiza utilizando la expresión:
+
+\[
+EstimatedRTT = (1-\alpha)\cdot EstimatedRTT + \alpha \cdot SampleRTT
+\]
+
+donde habitualmente se utiliza:
+
+\[
+\alpha = 0.125
+\]
+
+Con esto se obtienen RTT y EstimatedRTT haciendo uso de una hoja de excel: 
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{Imagenes/apartadogRTT.png}
+    \caption{Cálculo de RTT y EstimatedRTT}
+    \label{fig:RTT_EstimatedRTT}
+\end{figure}
+
+Todas las medidas de RTT se encuentran entre 0.1 y 0.15 segundos, lo que indica que la conexión cliente-servidor era relativamente rápida.
 
 \subsection*{h) Longitud de los seis segmentos}
-Tabla.
 
-\subsection*{i) Ventana de recepción}
-Respuesta + si hay o no estrangulamiento por buffer.
+Todos los segmentos transportan 1380 bytes de datos útiles TCP, valor 
+que coincide con el MSS negociado durante el establecimiento de la 
+conexión. La longitud total observada en Wireshark es mayor debido 
+a las cabeceras TCP e IP.
+\subsection*{i) Repetición de segmentos}
+Como se puede observar en la gráfica Time-Sequence de Stevens, no se observa ningún punto que se encuentre a la misma altura que otro enviado anteriormente. 
+Esto implica que no se han retransmitido ninguno de los segmentos enviados por el cliente al servidor.
 
-\subsection*{j) Retransmisiones}
-Respuesta + criterio usado: mismo número de secuencia repetido / Wireshark / gráfica Stevens.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\textwidth]{Imagenes/StevensApartadoi.png}
+    \caption{Repetición de segmentos TCP}
+    \label{fig:repeticion_segmentos}
+\end{figure}
 
-\subsection*{k) ACKs acumulativos}
-Respuesta + ejemplos concretos de ACKs que confirman uno o varios segmentos.
+\subsection*{j) ACKs acumulativos}
+Sí aparecen ACK acumulativos en la traza, especialmente a medida que avanza la transmisión TCP.
 
-\subsection*{l) Productividad}
-Cálculo + definición clara del intervalo usado.
+Al inicio de la conexión las confirmaciones se realizan prácticamente segmento a segmento. 
+Sin embargo, posteriormente se observa que algunos ACK confirman varios segmentos consecutivos, 
+lo que se aprecia en el incremento del campo ACK y en la agrupación de puntos observada en la gráfica RTT.
 
-\section{Mecanismo de contención de TCP}
+Este comportamiento es coherente con el funcionamiento normal de TCP, donde el receptor 
+puede retrasar confirmaciones y utilizar ACKs acumulativos para reducir el número de segmentos de control transmitidos.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\textwidth]{Imagenes/apartadoj.png}
+    \caption{ACKs acumulativos en la gráfica Time-Sequence de Stevens}
+    \label{fig:ACKs_acumulativos}
+\end{figure}
+
+\subsection*{k) Productividad de la transferencia}
+
+Para calcular la productividad de la transferencia se considera la cantidad de datos útiles transmitidos y el 
+tiempo total empleado en la transmisión.
+
+El último ACK recibido presenta un valor:
+
+\[
+Ack = 152958
+\]
+
+por lo que se considera que se han transmitido aproximadamente:
+
+\[
+152957\ bytes
+\]
+
+El tiempo total de transmisión se obtiene restando el instante de envío del primer segmento de datos y el 
+instante de recepción de la última confirmación:
+
+\[
+T = 7.193187 - 6.187174 = 1.006013\ s
+\]
+
+Convirtiendo los bytes transmitidos a bits:
+
+\[
+Bits = 152957 \cdot 8 = 1223656\ bits
+\]
+
+Finalmente, la productividad obtenida es:
+
+\[
+Throughput = \frac{1223656}{1.006013}
+\approx 1.22\ Mbps
+\]
+
+\section{Mecanismo de contención de TCP por congestión y control de flujo}
 
 \subsection*{a) Identificación de slow start y congestión}
-Respuesta directa usando la gráfica Time-Sequence Stevens.
+
+Como se puede observar en la gráfica Time-Sequence de Stevens, el número de segmentos enviados va aumentando progresivamente conforme avanza la transmisión. Este comportamiento corresponde a la fase de \textit{slow start} de TCP, donde el emisor incrementa gradualmente la cantidad de datos transmitidos a medida que recibe confirmaciones ACK del receptor.
+
+Se aprecia cómo cada vez se envían más segmentos antes de recibir las confirmaciones correspondientes, lo que indica un crecimiento de la ventana de congestión. Finalmente, la transmisión termina antes de que aparezcan pérdidas o retransmisiones significativas.
+
+No se observan indicios claros de congestión en la traza, ya que no aparecen retransmisiones ni repeticiones de números de secuencia en la gráfica.
 
 
+\begin{figure}
+    \centering
+    \includegraphics[width=1\textwidth]{Imagenes/StevensApartadoi.png}
+    \caption{Identificación de slow start y congestión.}
+    \label{fig:slow_start_congestion}
+\end{figure}
+
+\subsection*{b) Control de flujo y ventana de recepción}
+
+El mecanismo de control de flujo de TCP se basa en la ventana de recepción anunciada por el receptor mediante el 
+campo \texttt{Win} presente en los segmentos ACK.
+
+Durante la transmisión se observa que el valor de la ventana de recepción se mantiene suficientemente 
+elevado y va aumentando progresivamente, indicando que el receptor dispone de espacio suficiente en el buffer 
+para seguir recibiendo datos.
+
+Por tanto, no se observan situaciones en las que el emisor quede bloqueado o limitado por falta de espacio 
+en el buffer del receptor. La transferencia se realiza de manera continua sin evidencias de estrangulamiento debido al control de flujo.
+
+\section{Conclusiones}
+
+A lo largo de la práctica se ha podido analizar el funcionamiento interno del protocolo TCP 
+utilizando Wireshark. Se ha observado el establecimiento de conexión 
+mediante three-way handshake, el mecanismo de numeración y confirmación 
+de segmentos, el cálculo del RTT, el uso de ACKs acumulativos y los 
+mecanismos de control de congestión y control de flujo implementados 
+por TCP.
+
+La traza analizada muestra un comportamiento estable de la conexión, 
+sin pérdidas ni retransmisiones significativas.
 \end{document}
